@@ -288,8 +288,9 @@ def laad_projectlocatie():
     waarschuwing = ""
     if not (-10000 <= e <= 320000 and 280000 <= n <= 630000):
         waarschuwing = (f"Het projectnulpunt ligt volgens het Survey Point op ({e:.1f}, {n:.1f}), buiten het bereik van RD New. "
-                        f"Controleer in Opties > Projectvoorkeuren > Locatie-instellingen > Survey Point of Easting en Northing de RD-coordinaten "
-                        f"zijn van de plek waar het Survey Point in het project staat.")
+                        f"Easting en Northing van het Survey Point (Opties > Projectvoorkeuren > Locatie-instellingen) zijn de plek van het "
+                        f"Survey Point ten opzichte van het projectnulpunt, in de lengte-eenheid van je project. Het Survey Point is RD (0, 0), "
+                        f"dus Easting en Northing zijn MIN de RD-coordinaten van het projectnulpunt.")
     PROJECT.update(actief=True, waarschuwing=waarschuwing,
                    tekst=(f"Volgens het Survey Point ligt het projectnulpunt op RD ({e:.2f}, {n:.2f}), hoogte {h:.2f} m"
                           + (f"; het project is {draai:.2f} graden gedraaid" if abs(draai) > 1e-6 else "")
@@ -1663,6 +1664,10 @@ def importeer(aanvraag):
         print(PROJECT["tekst"])
     if PROJECT["waarschuwing"]:
         print("LET OP: " + PROJECT["waarschuwing"])
+        gx, gy = round((x_min + x_max) / 2, -2), round((y_min + y_max) / 2, -2)
+        print(f"   Voorbeeld voor dit gebied: wil je het projectnulpunt op RD ({gx:.0f}, {gy:.0f}), zet dan Easting op {-gx:.0f} en "
+              f"Northing op {-gy:.0f} meter (Elevation 0). Staat je project op millimeters, vul dan {-gx * 1000:.0f} en {-gy * 1000:.0f} in, "
+              f"of zet de lengte-eenheid tijdelijk op meters.")
     if (x_max - x_min) > MAX_ZIJDE or (y_max - y_min) > MAX_ZIJDE:
         raise ValueError(f"Gebied te groot, maximaal {MAX_ZIJDE} x {MAX_ZIJDE} meter.")
     onderdelen = [n for n, aan in (("3D-gebouwen", aanvraag.get("gebouwen")), ("3D-terrein", aanvraag.get("terrein")),

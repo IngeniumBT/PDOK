@@ -1,6 +1,6 @@
 # Openstaande punten en bevindingen (PDOK Import)
 
-Dit bestand legt vast wat er nog open staat en wat we hebben gemeten, zodat het later opgepakt kan worden. Bijgewerkt bij versie 0.30.0.
+Dit bestand legt vast wat er nog open staat en wat we hebben gemeten, zodat het later opgepakt kan worden. Bijgewerkt bij versie 0.30.1.
 
 ## Wat af is
 Kaart en palet, 2D-lagen (BGT, kadaster, bestemmingsplan), teksten, bomen (met zoekvak), 3D-gebouwen (LoD 2.2, met terugvalstappen en zoeken naar de kleinste groep driehoeken),
@@ -65,5 +65,5 @@ Naadsluiting, herstel (0.27.0): in het gebied van het gelogde voorbeeld (x 26020
 - **Naadsluiting (0.27.0):** meshes worden lokaal hersteld in plaats van teruggezet (13 hersteld, 1 teruggezet in het testgebied; voorheen 23 teruggezet).
 - **Geen dubbele 2D-elementen (0.29.0 tot 0.29.2):** vlakken op ID (`bgt-<laag>-<id>`), lijnen op geometrie (1 cm, grens op een kwart cm), teksten op plek. Getest: tweede import slaat alles over.
 
-## Test Survey Point (25 november 2026, versie 0.30.0)
-Omrekening RD -> project (Survey Point) -> API (min virtueel nulpunt) staat aan; bij Survey Point 0, 0, 0 verandert niets. Testplan: nieuw project; Locatie-instellingen > Survey Point: Easting 259900, Northing 482900, Elevation 0; Project North ongewijzigd (90 graden). Import van x 259893-259979, y 482847-482993: het log moet melden dat het projectnulpunt op RD (259900, 482900) ligt, en de objecten moeten dicht bij het projectnulpunt staan (binnen ongeveer 100 m). Dan opslaan, Archicad herstarten, project openen en dezelfde import nog eens: alles moet worden overgeslagen en niets mag verschuiven. Te controleren: de plek van een pand ten opzichte van de PDOK-kaart, en later Project North en Elevation.
+## Test Survey Point (25 november 2026, versie 0.30.1)
+Omrekening RD -> project (Survey Point) -> API (min virtueel nulpunt) staat aan; bij Survey Point 0, 0, 0 verandert niets. Testplan: nieuw project; Locatie-instellingen > Survey Point: Easting -259900, Northing -482900, Elevation 0 (project in mm: -259900000 en -482900000, of tijdelijk lengte-eenheid meters; Easting/Northing = min de RD van het projectnulpunt); Project North ongewijzigd (90 graden). Import van x 259893-259979, y 482847-482993: het log moet melden dat het projectnulpunt op RD (259900, 482900) ligt, en de objecten moeten dicht bij het projectnulpunt staan (binnen ongeveer 100 m). Dan opslaan, Archicad herstarten, project openen en dezelfde import nog eens: alles moet worden overgeslagen en niets mag verschuiven. Te controleren: de plek van een pand ten opzichte van de PDOK-kaart, en later Project North en Elevation.
