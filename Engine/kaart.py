@@ -214,21 +214,48 @@ def lees_virtueel_nulpunt():
     return VIRTUEEL
 
 
-PROJECTLOCATIE_GEBRUIKEN = False    # in deze versie uit: het projectnulpunt wordt als RD (0, 0) gezien. De omrekening hieronder is klaar voor later.
+PROJECTLOCATIE_GEBRUIKEN = True     # het Survey Point wordt gelezen; staat het op de eenheidsmatrix (0, 0, 0) dan verandert er niets
+
+
+def _samenstel(a, b):
+    """De 3x4-matrix die eerst b en dan a toepast (rij voor rij)."""
+    ra = [a[0:3], a[4:7], a[8:11]]
+    rb = [b[0:3], b[4:7], b[8:11]]
+    ta, tb = (a[3], a[7], a[11]), (b[3], b[7], b[11])
+    r = [[sum(ra[i][k] * rb[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    t = [sum(ra[i][k] * tb[k] for k in range(3)) + ta[i] for i in range(3)]
+    return [r[0][0], r[0][1], r[0][2], t[0], r[1][0], r[1][1], r[1][2], t[1], r[2][0], r[2][1], r[2][2], t[2]]
+
+
+def _zet_omrekening(survey_m=None, survey_i=None):
+    """Bepaalt _T uit het Survey Point (RD <-> projectcoordinaten van het absolute projectnulpunt) en de verschuiving van het virtuele
+    nulpunt (projectcoordinaten <-> de coordinaten van de API). De volgorde: RD -> project (Survey Point) -> API (min de verschuiving)."""
+    global _T
+    ox, oy = VIRTUEEL if VIRTUEEL else (0.0, 0.0)
+    verschoven = abs(ox) > 1e-6 or abs(oy) > 1e-6
+    if survey_m is None and not verschoven:
+        _T = None
+        return
+    mo, io = verschuiving_matrices(ox, oy)                    # API -> project, project -> API
+    if survey_m is None:
+        _T = {"m": mo, "i": io}
+    else:
+        _T = {"m": _samenstel(survey_m, mo), "i": _samenstel(io, survey_i)}
 
 
 def laad_projectlocatie():
-    """Leest de omrekening van het Survey Point en bepaalt de omrekening RD <-> project. Geeft PROJECT terug (tekst en waarschuwing)."""
+    """Leest de omrekening van het Survey Point en bepaalt de omrekening RD <-> API-coordinaten (met de verschuiving van het virtuele
+    nulpunt). Geeft PROJECT terug (tekst en waarschuwing)."""
     global _T
     _T = None
     PROJECT.update(actief=False, waarschuwing="")
+    verschuiving = ""
+    if VIRTUEEL and (abs(VIRTUEEL[0]) > 1e-6 or abs(VIRTUEEL[1]) > 1e-6):
+        verschuiving = (f" Het virtuele nulpunt van Archicad ligt op ({VIRTUEEL[0]:.2f}, {VIRTUEEL[1]:.2f}); "
+                        f"alle coordinaten worden daarvoor gecorrigeerd.")
     if not PROJECTLOCATIE_GEBRUIKEN:
-        PROJECT["tekst"] = "De projectlocatie (Survey Point) wordt in deze versie niet gebruikt: het projectnulpunt wordt als RD (0, 0) gezien."
-        if VIRTUEEL and (abs(VIRTUEEL[0]) > 1e-6 or abs(VIRTUEEL[1]) > 1e-6):
-            m, i = verschuiving_matrices(*VIRTUEEL)
-            _T = {"m": m, "i": i}
-            PROJECT["tekst"] += (f" Het virtuele nulpunt van Archicad ligt op ({VIRTUEEL[0]:.2f}, {VIRTUEEL[1]:.2f}); "
-                                 f"alle coordinaten worden daarvoor gecorrigeerd.")
+        PROJECT["tekst"] = "De projectlocatie (Survey Point) wordt niet gebruikt: het projectnulpunt wordt als RD (0, 0) gezien." + verschuiving
+        _zet_omrekening()
         return PROJECT
     m = None
     try:
@@ -237,33 +264,37 @@ def laad_projectlocatie():
         if lijst and len(lijst) == 12:
             m = [float(w) for w in lijst]
     except Exception as fout:
-        PROJECT["tekst"] = f"De projectlocatie kon niet worden gelezen ({fout}); het projectnulpunt wordt als RD (0, 0) gezien."
+        PROJECT["tekst"] = f"De projectlocatie kon niet worden gelezen ({fout}); het projectnulpunt wordt als RD (0, 0) gezien." + verschuiving
+        _zet_omrekening()
         return PROJECT
     if m is None:
-        PROJECT["tekst"] = "De projectlocatie (Survey Point) kon niet worden gelezen; het projectnulpunt wordt als RD (0, 0) gezien."
+        PROJECT["tekst"] = "De projectlocatie (Survey Point) kon niet worden gelezen; het projectnulpunt wordt als RD (0, 0) gezien." + verschuiving
+        _zet_omrekening()
         return PROJECT
     inverse = _inverteer(m)
     if inverse is None:
-        PROJECT.update(tekst="De omrekening van het Survey Point is niet te inverteren; het projectnulpunt wordt als RD (0, 0) gezien.",
+        PROJECT.update(tekst="De omrekening van het Survey Point is niet te inverteren; het projectnulpunt wordt als RD (0, 0) gezien." + verschuiving,
                        waarschuwing="De omrekening van het Survey Point is niet bruikbaar (Location Settings > Survey Point).")
+        _zet_omrekening()
         return PROJECT
     if all(abs(w - v) < 1e-9 for w, v in zip(m, EENHEID)):
-        PROJECT.update(actief=False, tekst="Het Survey Point staat op het projectnulpunt: het projectnulpunt wordt als RD (0, 0) gezien.")
+        PROJECT.update(actief=False, tekst="Het Survey Point staat op het projectnulpunt (0, 0, 0): het projectnulpunt wordt als RD (0, 0) gezien." + verschuiving)
+        _zet_omrekening()
         return PROJECT
-    _T = {"m": m, "i": inverse}
+    _zet_omrekening(m, inverse)
     e, n, h = m[3], m[7], m[11]                     # het projectnulpunt in het Survey Point-stelsel (RD)
     draai = math.degrees(math.atan2(m[4], m[0]))
     schaal = math.hypot(m[0], m[4])
     waarschuwing = ""
     if not (-10000 <= e <= 320000 and 280000 <= n <= 630000):
         waarschuwing = (f"Het projectnulpunt ligt volgens het Survey Point op ({e:.1f}, {n:.1f}), buiten het bereik van RD New. "
-                        f"Controleer de plek van het Survey Point (Options > Project Preferences > Location Settings > Survey Point): "
-                        f"het Survey Point hoort op RD (0, 0) te liggen, dus op min de RD-coordinaten van het projectnulpunt.")
+                        f"Controleer in Opties > Projectvoorkeuren > Locatie-instellingen > Survey Point of Easting en Northing de RD-coordinaten "
+                        f"zijn van de plek waar het Survey Point in het project staat.")
     PROJECT.update(actief=True, waarschuwing=waarschuwing,
                    tekst=(f"Volgens het Survey Point ligt het projectnulpunt op RD ({e:.2f}, {n:.2f}), hoogte {h:.2f} m"
                           + (f"; het project is {draai:.2f} graden gedraaid" if abs(draai) > 1e-6 else "")
                           + (f"; schaal {schaal:g}" if abs(schaal - 1) > 1e-9 else "")
-                          + ". Alle coordinaten worden omgerekend van RD naar het project."))
+                          + ". Alle coordinaten worden omgerekend van RD naar het project." + verschuiving))
     return PROJECT
 
 
@@ -1069,7 +1100,7 @@ def importeer_straatnamen_uit_venster(gebied):
         print(f"   bijvoorbeeld: '{t['tekst']}' bij ({t['x']:.1f}, {t['y']:.1f}), draaiing {math.degrees(t['hoek']):.0f} graden")
     ok, fout = teken_teksten(STRAATNAAMLAAG, teksten, STRAATNAAM_HOOGTE, STRAATNAAM_PEN)
     print(f"{ok} straatnamen als tekst ({fout} mislukt), op laag {STRAATNAAMLAAG}, hoogte {STRAATNAAM_HOOGTE:g}, pen {STRAATNAAM_PEN}. "
-          f"Nogmaals importeren maakt ze dubbel: wis eerst de laag.")
+          f"Teksten die al op dezelfde plek staan, worden bij nogmaals importeren overgeslagen.")
     return ok
 
 
@@ -1628,12 +1659,10 @@ def importeer(aanvraag):
     except Exception as _f:
         print(f"Diagnose Survey Point niet te lezen: {_f}")
     laad_projectlocatie()                       # het Survey Point: bepaalt hoe RD naar het project wordt omgerekend (nu uit)
-    if _T is not None and not PROJECTLOCATIE_GEBRUIKEN:
+    if _T is not None or PROJECT["actief"]:
         print(PROJECT["tekst"])
-    if PROJECTLOCATIE_GEBRUIKEN:
-        print(PROJECT["tekst"])
-        if PROJECT["waarschuwing"]:
-            print("LET OP: " + PROJECT["waarschuwing"])
+    if PROJECT["waarschuwing"]:
+        print("LET OP: " + PROJECT["waarschuwing"])
     if (x_max - x_min) > MAX_ZIJDE or (y_max - y_min) > MAX_ZIJDE:
         raise ValueError(f"Gebied te groot, maximaal {MAX_ZIJDE} x {MAX_ZIJDE} meter.")
     onderdelen = [n for n, aan in (("3D-gebouwen", aanvraag.get("gebouwen")), ("3D-terrein", aanvraag.get("terrein")),

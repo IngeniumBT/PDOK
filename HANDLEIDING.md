@@ -1,15 +1,15 @@
 # PDOK Import voor Archicad - handleiding voor proefgebruikers
 
-Versie 0.29.1 (proefversie). Deze add-on haalt gegevens van PDOK (de BGT, het kadaster, bestemmingsplannen en de 3D Basisvoorziening) op
+Versie 0.30.0 (proefversie). Deze add-on haalt gegevens van PDOK (de BGT, het kadaster, bestemmingsplannen en de 3D Basisvoorziening) op
 en zet ze in je Archicad-project: als lijnen en vlakken, als 3D-gebouwen, als terrein en als bomen.
 
 ## Wat heb je nodig
 
 - **Windows** en **Archicad 29**.
 - Een **internetverbinding** (de gegevens komen van PDOK).
-- Een project waarvan het **projectnulpunt op RD (0, 0)** ligt, het landelijke coordinatenstelsel (Rijksdriehoek, EPSG:28992). In deze
-  versie wordt alles in RD op het projectnulpunt gezet: staat jouw gebouw ver van RD (0, 0), dan komt de import ook ver van het project
-  terecht. Het Survey Point wordt in deze versie niet gebruikt.
+- Een project in het landelijke coordinatenstelsel (Rijksdriehoek, EPSG:28992). Er zijn twee manieren:
+  1. **Via het Survey Point (aanbevolen, in test):** zet in *Opties > Projectvoorkeuren > Locatie-instellingen > Survey Point* de *Easting* en *Northing* op de RD-coordinaten van de plek waar het Survey Point in je project staat (standaard op het projectnulpunt) en laat *Elevation* op 0 (of de NAP-hoogte van het projectnulpunt). De import rekent alles om, zodat je model dicht bij het projectnulpunt blijft; dat voorkomt de beeldproblemen die Archicad geeft ver van het nulpunt. Het log meldt waar het projectnulpunt volgens het Survey Point ligt.
+  2. **Zonder Survey Point:** staat het Survey Point op 0, 0, 0, dan wordt het projectnulpunt als RD (0, 0) gezien en komt alles op zijn RD-coordinaten te staan (ver van het nulpunt).
 
 ## Installeren
 
@@ -95,7 +95,7 @@ de cache en gaat het sneller.
 
 ## Beperkingen van deze proefversie
 
-- **Het coordinatenstelsel:** alleen een project met het nulpunt op RD (0, 0); het Survey Point wordt niet gebruikt.
+- **Het coordinatenstelsel:** met het Survey Point op 0, 0, 0 staat alles op zijn RD-coordinaten (ver van het projectnulpunt); met een ingevuld Survey Point wordt omgerekend (in test; Project North en hoogte zijn nog niet uitgebreid getest).
 - **Viaducten** en bruggen worden in sommige gevallen nog niet goed gemaakt (bijvoorbeeld als dek en weg op dezelfde hoogte liggen in de bron).
 - Bij de keuze **Vlak (0 m)** worden bruggen en viaducten niet meegenomen.
 - **Alleen Windows en Archicad 29.**
